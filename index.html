@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEBT COMMAND CENTER | Neon Blue Payoff Tracker</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            neon: {
+              cyan: '#00f0ff',
+              blue: '#0088ff',
+              deep: '#030816',
+              card: '#071226',
+              border: '#102a54',
+            }
+          },
+          boxShadow: {
+            'neon-sm': '0 0 12px rgba(0, 240, 255, 0.22)',
+            'neon-md': '0 0 22px rgba(0, 170, 255, 0.35)',
+            'neon-lg': '0 0 35px rgba(0, 240, 255, 0.45)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom Neon Blue Dark Grid & Glow Styling */
+    body {
+      background-color: #030816;
+      color: #e2f1ff;
+      overflow-x: hidden;
+    }
+
+    /* Animated subtle dark cyber grid background */
+    .cyber-grid {
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(0, 140, 255, 0.16) 0%, transparent 60%),
+        linear-gradient(to right, rgba(0, 240, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 240, 255, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 42px 42px, 42px 42px;
+      animation: gridPulse 10s ease-in-out infinite alternate;
+    }
+
+    @keyframes gridPulse {
+      0% { background-position: 0% 0%, 0 0, 0 0; }
+      100% { background-position: 0% 4%, 21px 21px, 21px 21px; }
+    }
+
+    .glass-card {
+      background: linear-gradient(145deg, rgba(8, 22, 48, 0.88), rgba(4, 12, 28, 0.94));
+      border: 1px solid rgba(0, 212, 255, 0.22);
+      backdrop-filter: blur(12px);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(0, 240, 255, 0.48);
+      box-shadow: 0 0 22px rgba(0, 174, 255, 0.16);
+    }
+
+    .neon-text {
+      text-shadow: 0 0 12px rgba(0, 240, 255, 0.65), 0 0 28px rgba(0, 136, 255, 0.45);
+    }
+
+    .neon-btn {
+      background: linear-gradient(90deg, #0077ff, #00d4ff);
+      color: #020814;
+      font-weight: 700;
+      box-shadow: 0 0 16px rgba(0, 212, 255, 0.4);
+      transition: all 0.2s ease;
+    }
+
+    .neon-btn:hover {
+      box-shadow: 0 0 26px rgba(0, 240, 255, 0.75);
+      transform: translateY(-1px);
+    }
+
+    /* Custom Checkbox */
+    .neon-checkbox {
+      appearance: none;
+      width: 1.35rem;
+      height: 1.35rem;
+      border-radius: 0.4rem;
+      border: 2px solid #00c8ff;
+      background: rgba(3, 12, 30, 0.9);
+      cursor: pointer;
+      display: inline-grid;
+      place-content: center;
+      transition: all 0.18s ease;
+    }
+
+    .neon-checkbox:checked {
+      background: #00e5ff;
+      border-color: #00e5ff;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.75);
+    }
+
+    .neon-checkbox:checked::after {
+      content: "✓";
+      color: #020814;
+      font-weight: 900;
+      font-size: 0.9rem;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #030816;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #0f3466;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00b8ff;
+    }
+  </style>
+</head>
+<body class="cyber-grid min-h-screen font-sans antialiased selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Confirmation Modal (Custom replacement for confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-2xl max-w-md w-full p-6 border border-cyan-400/50 shadow-neon-lg">
+      <h3 id="confirmTitle" class="text-lg font-bold text-cyan-300 mb-2">Confirm Action</h3>
+      <p id="confirmMessage" class="text-sm text-slate-300 mb-6">Are you sure?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">Cancel</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl neon-btn text-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Debt Modal -->
+  <div id="debtModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-2xl max-w-lg w-full p-6 border border-cyan-400/50 shadow-neon-lg">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="debtModalTitle" class="text-xl font-bold text-cyan-300">Add New Debt Item</h3>
+        <button onclick="closeDebtModal()" class="text-slate-400 hover:text-cyan-300 text-xl font-bold px-2">&times;</button>
+      </div>
+      <form id="debtForm" class="space-y-4">
+        <input type="hidden" id="editItemId" />
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-cyan-300/80 mb-1">Item Name / Label</label>
+          <input type="text" id="itemName" required placeholder="e.g. SPL #22 or Phone Installment"
+            class="w-full rounded-xl bg-slate-950/90 border border-cyan-500/30 focus:border-cyan-400 focus:outline-none px-3.5 py-2.5 text-sm text-white" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-cyan-300/80 mb-1">Category</label>
+            <select id="itemCategory" class="w-full rounded-xl bg-slate-950/90 border border-cyan-500/30 focus:border-cyan-400 focus:outline-none px-3.5 py-2.5 text-sm text-white">
+              <option value="SPL">SPL</option>
+              <option value="SL">SL</option>
+              <option value="TTPL">TTPL</option>
+              <option value="TL">TL</option>
+              <option value="OTHER">OTHER</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-cyan-300/80 mb-1">Total Remaining (RM)</label>
+            <input type="number" step="0.01" min="0.01" id="itemAmount" required placeholder="0.00"
+              class="w-full rounded-xl bg-slate-950/90 border border-cyan-500/30 focus:border-cyan-400 focus:outline-none px-3.5 py-2.5 text-sm font-mono text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-cyan-300/80 mb-1">Due Date / Schedule</label>
+            <input type="text" id="itemDue" placeholder="e.g. 1 Aug or Unscheduled"
+              class="w-full rounded-xl bg-slate-950/90 border border-cyan-500/30 focus:border-cyan-400 focus:outline-none px-3.5 py-2.5 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-cyan-300/80 mb-1">Monthly Rate (Optional RM)</label>
+            <input type="number" step="0.01" min="0" id="itemMonthly" placeholder="0.00 (if installment)"
+              class="w-full rounded-xl bg-slate-950/90 border border-cyan-500/30 focus:border-cyan-400 focus:outline-none px-3.5 py-2.5 text-sm font-mono text-white" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closeDebtModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl neon-btn text-sm">Save Debt Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- 1. TOP HEADER -->
+    <header class="glass-card rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-cyan-400/35 shadow-neon-sm">
+      <div>
+        <div class="flex items-center gap-2.5 mb-1">
+          <span class="relative flex h-3 w-3">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-400"></span>
+          </span>
+          <span id="liveClock" class="text-xs font-mono text-cyan-300/90 tracking-wide">MYT • Loading time...</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 font-medium">GitHub Pages Ready</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white neon-text">
+          DEBT COMMAND CENTER
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300 mt-1">
+          Smart RM Debt Payoff Tracker, Cashflow Simulator & Statistical Breakdown
+        </p>
+      </div>
+
+      <!-- Data Persistence Controls -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button onclick="openAddModal()" class="neon-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5">
+          <span>+ Add Debt</span>
+        </button>
+        <button onclick="exportDataJSON()" class="px-3.5 py-2.5 rounded-xl bg-slate-900/90 hover:bg-cyan-950/60 border border-cyan-500/35 text-cyan-300 text-xs sm:text-sm font-medium transition">
+          Export Backup
+        </button>
+        <label class="px-3.5 py-2.5 rounded-xl bg-slate-900/90 hover:bg-cyan-950/60 border border-cyan-500/35 text-cyan-300 text-xs sm:text-sm font-medium transition cursor-pointer">
+          Import Backup
+          <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="importDataJSON(event)" />
+        </label>
+        <button onclick="promptResetDefault()" class="px-3.5 py-2.5 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/35 text-rose-300 text-xs sm:text-sm font-medium transition">
+          Reset Default
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. TOP KPI CARDS -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1: Total Remaining Debt -->
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-cyan-300/80">Remaining Debt</span>
+          <span class="p-2 rounded-lg bg-cyan-500/10 text-cyan-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </span>
+        </div>
+        <div id="kpiRemaining" class="text-2xl sm:text-3xl font-extrabold font-mono text-white mt-2">RM 0.00</div>
+        <p id="kpiUnpaidCount" class="text-xs text-slate-400 mt-1">0 items remaining</p>
+      </div>
+
+      <!-- KPI 2: Paid Off & Progress Bar -->
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300/90">Total Paid Off</span>
+          <span id="kpiPercentBadge" class="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">0%</span>
+        </div>
+        <div id="kpiPaid" class="text-2xl sm:text-3xl font-extrabold font-mono text-emerald-400 mt-2">RM 0.00</div>
+        <div class="w-full bg-slate-900 rounded-full h-2.5 mt-2.5 overflow-hidden border border-cyan-500/20">
+          <div id="progressBarFill" class="bg-gradient-to-r from-blue-500 via-cyan-400 to-emerald-400 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- KPI 3: Deployable Cash Now -->
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-sky-300/90">Deployable Cash Now</span>
+          <span class="p-2 rounded-lg bg-sky-500/10 text-sky-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </span>
+        </div>
+        <div id="kpiDeployable" class="text-2xl sm:text-3xl font-extrabold font-mono text-cyan-300 mt-2">RM 1,400.00</div>
+        <p id="kpiBufferNote" class="text-xs text-slate-400 mt-1">After keeping RM 600 safe buffer</p>
+      </div>
+
+      <!-- KPI 4: Estimated Debt-Free Timeline -->
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-300/90">Debt-Free Timeline</span>
+          <span class="p-2 rounded-lg bg-indigo-500/10 text-indigo-300">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </span>
+        </div>
+        <div id="kpiTimeline" class="text-2xl sm:text-3xl font-extrabold font-mono text-white mt-2">~8 Months</div>
+        <p id="kpiTimelineSub" class="text-xs text-slate-400 mt-1">With snowball rollover boost</p>
+      </div>
+    </section>
+
+    <!-- 3. INTERACTIVE CASH & STRATEGY SIMULATOR -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: Cash & Strategy Controls (5 cols) -->
+      <div class="lg:col-span-5 glass-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
+        <div>
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-neon-sm"></span>
+            <h2 class="text-lg font-bold text-white">Your Cash & Strategy Controls</h2>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label class="flex justify-between text-xs font-semibold uppercase tracking-wider text-cyan-300/90 mb-1.5">
+                <span>Bank Balance Available (RM)</span>
+                <span class="text-slate-400 font-normal">Current savings</span>
+              </label>
+              <input type="number" id="inputBankCash" step="10" min="0" value="2000"
+                class="w-full rounded-xl bg-slate-950/90 border border-cyan-500/35 focus:border-cyan-400 focus:outline-none px-4 py-2.5 font-mono text-base text-white" />
+            </div>
+
+            <div>
+              <label class="flex justify-between text-xs font-semibold uppercase tracking-wider text-cyan-300/90 mb-1.5">
+                <span>Safe Emergency Buffer (RM)</span>
+                <span class="text-slate-400 font-normal">Do not touch</span>
+              </label>
+              <input type="number" id="inputBufferCash" step="10" min="0" value="600"
+                class="w-full rounded-xl bg-slate-950/90 border border-cyan-500/35 focus:border-cyan-400 focus:outline-none px-4 py-2.5 font-mono text-base text-white" />
+            </div>
+
+            <div>
+              <label class="flex justify-between text-xs font-semibold uppercase tracking-wider text-cyan-300/90 mb-1.5">
+                <span>Monthly Extra Surplus (RM)</span>
+                <span class="text-slate-400 font-normal">Added every month</span>
+              </label>
+              <input type="number" id="inputMonthlySurplus" step="10" min="0" value="300"
+                class="w-full rounded-xl bg-slate-950/90 border border-cyan-500/35 focus:border-cyan-400 focus:outline-none px-4 py-2.5 font-mono text-base text-white" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-cyan-300/90 mb-1.5">
+                Payoff Strategy Mode
+              </label>
+              <select id="strategyMode"
+                class="w-full rounded-xl bg-slate-950/90 border border-cyan-500/35 focus:border-cyan-400 focus:outline-none px-4 py-2.5 text-sm text-white">
+                <option value="hybrid">Smart Hybrid (Recommended: Quick Wins + Jan/Feb Due)</option>
+                <option value="snowball">Snowball Method (Smallest Balances First)</option>
+                <option value="duedate">Due Date Priority (Earliest Jan–Jul Bills First)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-cyan-950/35 border border-cyan-500/25 text-xs text-cyan-200/90 leading-relaxed">
+          <strong class="text-cyan-300">Why Keep a Buffer?</strong> Keeping RM 600 in your account protects you from emergencies so you never need to take new debt while paying off existing bills.
+        </div>
+      </div>
+
+      <!-- Right: Easy-to-Understand Action Plan Box (7 cols) -->
+      <div class="lg:col-span-7 glass-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <h2 class="text-lg font-bold text-white">Step-by-Step Payoff Action Plan</h2>
+            </div>
+            <button onclick="applyImmediateDeployableWins()" class="px-3.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 text-xs font-semibold transition">
+              Auto-Check Today's Recommended Targets
+            </button>
+          </div>
+
+          <!-- Dynamic Action Steps Container -->
+          <div id="strategyActionSteps" class="space-y-3 text-sm">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+
+        <!-- Monthly Rollover Boost Callout -->
+        <div class="mt-5 pt-4 border-t border-cyan-500/20 grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+          <div class="p-3 rounded-xl bg-slate-950/70 border border-cyan-500/15">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Month 1–4 Power</div>
+            <div id="powerM1" class="text-base font-bold font-mono text-cyan-300 mt-0.5">RM 300/mo</div>
+            <div class="text-[11px] text-slate-400">Base extra surplus</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950/70 border border-cyan-500/15">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Month 5+ Power</div>
+            <div id="powerM5" class="text-base font-bold font-mono text-sky-300 mt-0.5">RM 414/mo</div>
+            <div class="text-[11px] text-slate-400">+TTPL RM 114 freed</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950/70 border border-cyan-500/15">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Month 8+ Power</div>
+            <div id="powerM8" class="text-base font-bold font-mono text-emerald-300 mt-0.5">RM 504.42/mo</div>
+            <div class="text-[11px] text-slate-400">+TL & SL #1 freed</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. STATISTICAL CHARTS SECTION -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Chart 1: Doughnut / Pie Chart by Category -->
+      <div class="glass-card rounded-2xl p-5 flex flex-col">
+        <h3 class="text-base font-bold text-white mb-1">Debt Share by Category</h3>
+        <p class="text-xs text-slate-400 mb-4">Remaining RM & percentage across SPL, SL, TTPL, TL</p>
+        <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
+          <canvas id="categoryPieChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 2: Scheduled Due Dates Bar Chart -->
+      <div class="glass-card rounded-2xl p-5 flex flex-col">
+        <h3 class="text-base font-bold text-white mb-1">SPL Scheduled Monthly Load</h3>
+        <p class="text-xs text-slate-400 mb-4">Dated Jan–Jul bills vs Unscheduled SPL items</p>
+        <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
+          <canvas id="scheduleBarChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 3: Projected Debt-Free Curve -->
+      <div class="glass-card rounded-2xl p-5 flex flex-col">
+        <h3 class="text-base font-bold text-white mb-1">Projected Debt Payoff Curve</h3>
+        <p class="text-xs text-slate-400 mb-4">Estimated balance drop using your cash + rollover</p>
+        <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
+          <canvas id="payoffLineChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. INTERACTIVE DEBT TRACKER TABLE -->
+    <section class="glass-card rounded-2xl p-5 sm:p-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">Interactive Debt Checklist</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Tick any item as Paid to instantly recalculate your stats, charts & strategy</p>
+        </div>
+
+        <!-- Search & Sort Controls -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <input type="text" id="searchInput" placeholder="Search item or date..."
+            class="rounded-xl bg-slate-950/90 border border-cyan-500/30 focus:border-cyan-400 focus:outline-none px-3.5 py-2 text-xs sm:text-sm text-white w-full sm:w-48" />
+          <select id="sortSelect"
+            class="rounded-xl bg-slate-950/90 border border-cyan-500/30 focus:border-cyan-400 focus:outline-none px-3 py-2 text-xs sm:text-sm text-white">
+            <option value="default">Sort: Original Order</option>
+            <option value="amountAsc">Amount: Low to High</option>
+            <option value="amountDesc">Amount: High to Low</option>
+            <option value="dueDate">Due Date Priority</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Category & Status Filter Tabs -->
+      <div id="filterTabs" class="flex flex-wrap gap-2 mb-5">
+        <button data-filter="ALL" class="filter-tab active px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500 text-slate-950 transition">All Items</button>
+        <button data-filter="UNPAID" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/90 text-cyan-200 border border-cyan-500/25 hover:border-cyan-400 transition">Unpaid Only</button>
+        <button data-filter="PAID" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/90 text-emerald-300 border border-cyan-500/25 hover:border-emerald-400 transition">Paid Off</button>
+        <button data-filter="SPL" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/90 text-slate-300 border border-cyan-500/25 hover:border-cyan-400 transition">SPL</button>
+        <button data-filter="SL" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/90 text-slate-300 border border-cyan-500/25 hover:border-cyan-400 transition">SL</button>
+        <button data-filter="TTPL" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/90 text-slate-300 border border-cyan-500/25 hover:border-cyan-400 transition">TTPL</button>
+        <button data-filter="TL" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/90 text-slate-300 border border-cyan-500/25 hover:border-cyan-400 transition">TL</button>
+      </div>
+
+      <!-- Responsive Table -->
+      <div class="overflow-x-auto rounded-xl border border-cyan-500/20">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-950/90 border-b border-cyan-500/25 text-[11px] uppercase tracking-wider text-cyan-300">
+              <th class="py-3.5 px-4 w-14 text-center">Paid</th>
+              <th class="py-3.5 px-4">Item / Plan</th>
+              <th class="py-3.5 px-4">Category</th>
+              <th class="py-3.5 px-4">Due Date / Schedule</th>
+              <th class="py-3.5 px-4 text-right">Amount (RM)</th>
+              <th class="py-3.5 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="debtTableBody" class="divide-y divide-cyan-500/10 text-sm">
+            <!-- Rows injected via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-center text-xs text-slate-500 pb-6">
+      All changes auto-save locally in your browser (<span class="text-cyan-400/80">localStorage</span>). Use <span class="text-cyan-400/80">Export Backup</span> to transfer between devices.
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT PRE-LOADED DEBT DATASET (EXACT USER VALUES IN RM)
+    // =========================================================================
+    const STORAGE_KEY = 'neon_debt_command_center_v1';
+
+    const DEFAULT_STATE = {
+      settings: {
+        bankCash: 2000.00,
+        bufferCash: 600.00,
+        monthlySurplus: 300.00,
+        strategyMode: 'hybrid'
+      },
+      items: [
+        // SPL Dated Items (1 Jan - 1 Jul)
+        { id: 'spl-1',  name: 'SPL #1 (Due 1 Jan)',  category: 'SPL', due: '1 Jan', dueOrder: 1,  amount: 332.35, monthly: 0, paid: false },
+        { id: 'spl-2',  name: 'SPL #2 (Due 1 Feb)',  category: 'SPL', due: '1 Feb', dueOrder: 2,  amount: 322.99, monthly: 0, paid: false },
+        { id: 'spl-3',  name: 'SPL #3 (Due 1 Mar)',  category: 'SPL', due: '1 Mar', dueOrder: 3,  amount: 321.38, monthly: 0, paid: false },
+        { id: 'spl-4',  name: 'SPL #4 (Due 1 Apr)',  category: 'SPL', due: '1 Apr', dueOrder: 4,  amount: 315.93, monthly: 0, paid: false },
+        { id: 'spl-5',  name: 'SPL #5 (Due 1 May)',  category: 'SPL', due: '1 May', dueOrder: 5,  amount: 314.03, monthly: 0, paid: false },
+        { id: 'spl-6',  name: 'SPL #6 (Due 1 Jun)',  category: 'SPL', due: '1 Jun', dueOrder: 6,  amount: 221.52, monthly: 0, paid: false },
+        { id: 'spl-7',  name: 'SPL #7 (Due 1 Jul)',  category: 'SPL', due: '1 Jul', dueOrder: 7,  amount: 221.20, monthly: 0, paid: false },
+        // SPL Unscheduled Items (14 items)
+        { id: 'spl-8',  name: 'SPL #8',  category: 'SPL', due: 'Unscheduled', dueOrder: 50, amount: 161.77, monthly: 0, paid: false },
+        { id: 'spl-9',  name: 'SPL #9',  category: 'SPL', due: 'Unscheduled', dueOrder: 50, amount: 121.42, monthly: 0, paid: false },
+        { id: 'spl-10', name: 'SPL #10', category: 'SPL', due: 'Unscheduled', dueOrder: 50, amount: 121.42, monthly: 0, paid: false },
+        { id: 'spl-11', name: 'SPL #11', category: 'SPL', due: 'Unscheduled', dueOrder: 50, amount: 121.36, monthly: 0, paid: false },
+        { id: 'spl-12', name: 'SPL #12', category: 'SPL', due: 'Unscheduled', dueOrder: 50, amount: 116.62, monthly: 0, paid: false },
+        { id: 'spl-13', name: 'SPL #13', category: 'SPL', due: 'Unscheduled', dueOrder: 50, amount: 103.67, monthly: 0, paid: false },
+        { id: 'spl-14', name: 'SPL #14', category: 'SPL', due: 'Unscheduled', dueOrder: 50, amount: 81.13,  monthly: 0, paid: false },
+        { id: 'spl-15', name: 'SPL #15', category: 'SPL', due: 'Unscheduled', dueOrder: 50, amount: 45.15,  monthly: 0, paid: false },
+        { id: 'spl-16', name: 'SPL #16', category: 'SPL', due: 'Unscheduled', dueOrder: 50, amount: 45.15,  monthly: 0, paid: false },
+        { id: 'spl-17', name: 'SPL #17', category: 'SPL', due: 'Unscheduled', dueOrder: 50, amount: 45.15,  monthly: 0, paid: false },
+        { id: 'spl-18', name: 'SPL #18', category: 'SPL', due: 'Unscheduled', dueOrder: 50, amount: 45.19,  monthly: 0, paid: false },
+        { id: 'spl-19', name: 'SPL #19', category: 'SPL', due: 'Unscheduled', dueOrder: 50, amount: 28.39,  monthly: 0, paid: false },
+        { id: 'spl-20', name: 'SPL #20', category: 'SPL', due: 'Unscheduled', dueOrder: 50, amount: 11.33,  monthly: 0, paid: false },
+        { id: 'spl-21', name: 'SPL #21', category: 'SPL', due: 'Unscheduled', dueOrder: 50, amount: 11.27,  monthly: 0, paid: false },
+        // SL Installment Plans
+        { id: 'sl-1', name: 'SL Plan 1 (8 mos @ RM 35.28/mo)',  category: 'SL',   due: '8 Months Installment',  dueOrder: 20, amount: 282.24, monthly: 35.28,  paid: false },
+        { id: 'sl-2', name: 'SL Plan 2 (9 mos @ RM 35.28/mo)',  category: 'SL',   due: '9 Months Installment',  dueOrder: 21, amount: 317.52, monthly: 35.28,  paid: false },
+        { id: 'sl-3', name: 'SL Plan 3 (15 mos @ RM 35.28/mo)', category: 'SL',   due: '15 Months Installment', dueOrder: 25, amount: 529.20, monthly: 35.28,  paid: false },
+        // TTPL Installment Plan
+        { id: 'ttpl-1', name: 'TTPL Plan (4 mos @ RM 114.00/mo)', category: 'TTPL', due: '4 Months Installment', dueOrder: 15, amount: 456.00, monthly: 114.00, paid: false },
+        // TL Installment Plan
+        { id: 'tl-1',   name: 'TL Plan (7 mos @ RM 55.14/mo)',    category: 'TL',   due: '7 Months Installment',  dueOrder: 18, amount: 385.98, monthly: 55.14,  paid: false }
+      ]
+    };
+
+    // Application State
+    let appState = loadState();
+    let currentFilter = 'ALL';
+    let currentSearch = '';
+    let currentSort = 'default';
+    let recommendedTodayIds = [];
+
+    // Chart Instances
+    let pieChartInstance = null;
+    let barChartInstance = null;
+    let lineChartInstance = null;
+
+    // =========================================================================
+    // 2. STORAGE & UTILITY HELPERS
+    // =========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.items)) return structuredClone(DEFAULT_STATE);
+        return parsed;
+      } catch (err) {
+        console.error('Failed to load state:', err);
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        showToast('Could not save to browser storage.', 'error');
+      }
+    }
+
+    function formatRM(value) {
+      const num = Number(value) || 0;
+      return 'RM ' + num.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = type === 'error'
+        ? 'border-rose-400/60 bg-rose-950/90 text-rose-200'
+        : 'border-cyan-400/60 bg-slate-900/95 text-cyan-200 shadow-neon-sm';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs sm:text-sm font-medium backdrop-blur-md transition-all duration-300 ${colors}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function customConfirm(title, message, onConfirm) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      document.getElementById('confirmCancelBtn').onclick = cleanup;
+      document.getElementById('confirmOkBtn').onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    // Live Clock in Malaysia Time (Asia/Kuala_Lumpur)
+    function updateMalaysiaClock() {
+      try {
+        const now = new Date();
+        const formatted = new Intl.DateTimeFormat('en-MY', {
+          timeZone: 'Asia/Kuala_Lumpur',
+          weekday: 'short',
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true
+        }).format(now);
+        document.getElementById('liveClock').textContent = `MYT • ${formatted}`;
+      } catch (e) {
+        document.getElementById('liveClock').textContent = 'MYT • Live';
+      }
+    }
+
+    // =========================================================================
+    // 3. STRATEGY ENGINE & TIMELINE CALCULATIONS
+    // =========================================================================
+    function getPrioritizedUnpaidItems(items, mode) {
+      const unpaid = items.filter(i => !i.paid);
+
+      if (mode === 'snowball') {
+        // Pure smallest balance first
+        return [...unpaid].sort((a, b) => a.amount - b.amount);
+      }
+
+      if (mode === 'duedate') {
+        // Earliest scheduled due dates first, then smallest amount
+        return [...unpaid].sort((a, b) => {
+          if (a.dueOrder !== b.dueOrder) return a.dueOrder - b.dueOrder;
+          return a.amount - b.amount;
+        });
+      }
+
+      // 'hybrid' (Recommended):
+      // 1) Urgent earliest SPL bills (Jan & Feb) + ultra-small SPL quick wins (< RM 130)
+      // 2) Remaining dated SPL bills (Mar - Jul)
+      // 3) Remaining unscheduled SPL & installment plans from smallest to largest
+      return [...unpaid].sort((a, b) => {
+        const score = (item) => {
+          if (item.category === 'SPL' && item.dueOrder <= 2) return 1; // 1 Jan, 1 Feb
+          if (item.category === 'SPL' && item.amount <= 125) return 2; // Small quick wins
+          if (item.category === 'SPL' && item.dueOrder <= 7) return 3; // 1 Mar - 1 Jul
+          if (item.category === 'SPL') return 4; // Remaining SPL
+          return 5; // Installment plans (TTPL, TL, SL)
+        };
+        const sA = score(a);
+        const sB = score(b);
+        if (sA !== sB) return sA - sB;
+        if (sA === 1 || sA === 3) return a.dueOrder - b.dueOrder;
+        return a.amount - b.amount;
+      });
+    }
+
+    function simulatePayoffSchedule(totalRemaining, deployableCash, monthlySurplus) {
+      // Simulates month-by-month remaining balance considering deployable cash upfront
+      // plus monthly surplus and freed-up installment cashflows (TTPL RM 114 at M5, TL RM 55.14 at M8, SL1 RM 35.28 at M9)
+      const curveLabels = ['Now'];
+      const curveValues = [Number(totalRemaining.toFixed(2))];
+
+      let bal = Math.max(0, totalRemaining - deployableCash);
+      if (deployableCash > 0 && totalRemaining > 0) {
+        curveLabels.push('After Cash');
+        curveValues.push(Number(bal.toFixed(2)));
+      }
+
+      let months = 0;
+      const maxMonths = 48;
+      const baseSurplus = Math.max(50, Number(monthlySurplus) || 0);
+
+      while (bal > 0.01 && months < maxMonths) {
+        months++;
+        let monthlyPower = baseSurplus;
+        // Add freed-up fixed installments as they naturally expire
+        if (months >= 5) monthlyPower += 114.00; // TTPL finishes after 4 mos
+        if (months >= 8) monthlyPower += 55.14;  // TL finishes after 7 mos
+        if (months >= 9) monthlyPower += 35.28;  // SL Plan 1 finishes after 8 mos
+        if (months >= 10) monthlyPower += 35.28; // SL Plan 2 finishes after 9 mos
+
+        bal = Math.max(0, bal - monthlyPower);
+        curveLabels.push(`M${months}`);
+        curveValues.push(Number(bal.toFixed(2)));
+      }
+
+      return { months, curveLabels, curveValues };
+    }
+
+    // =========================================================================
+    // 4. RENDERING KPIs, STRATEGY STEPS, CHARTS & TABLE
+    // =========================================================================
+    function renderAll() {
+      const { bankCash, bufferCash, monthlySurplus, strategyMode } = appState.settings;
+      const deployableCash = Math.max(0, bankCash - bufferCash);
+
+      const totalDebt = appState.items.reduce((sum, i) => sum + Number(i.amount), 0);
+      const paidItems = appState.items.filter(i => i.paid);
+      const unpaidItems = appState.items.filter(i => !i.paid);
+
+      const totalPaid = paidItems.reduce((sum, i) => sum + Number(i.amount), 0);
+      const totalRemaining = unpaidItems.reduce((sum, i) => sum + Number(i.amount), 0);
+      const progressPct = totalDebt > 0 ? Math.min(100, (totalPaid / totalDebt) * 100) : 100;
+
+      // Update KPI Cards
+      document.getElementById('kpiRemaining').textContent = formatRM(totalRemaining);
+      document.getElementById('kpiUnpaidCount').textContent = `${unpaidItems.length} of ${appState.items.length} items remaining`;
+
+      document.getElementById('kpiPaid').textContent = formatRM(totalPaid);
+      document.getElementById('kpiPercentBadge').textContent = `${progressPct.toFixed(1)}%`;
+      document.getElementById('progressBarFill').style.width = `${progressPct}%`;
+
+      document.getElementById('kpiDeployable').textContent = formatRM(deployableCash);
+      document.getElementById('kpiBufferNote').textContent = `After keeping ${formatRM(bufferCash)} safe buffer`;
+
+      // Update Monthly Power Rollover Boxes
+      const m1 = Number(monthlySurplus) || 0;
+      document.getElementById('powerM1').textContent = `${formatRM(m1)}/mo`;
+      document.getElementById('powerM5').textContent = `${formatRM(m1 + 114)}/mo`;
+      document.getElementById('powerM8').textContent = `${formatRM(m1 + 114 + 55.14 + 35.28)}/mo`;
+
+      // Simulation & Timeline
+      const sim = simulatePayoffSchedule(totalRemaining, deployableCash, monthlySurplus);
+      document.getElementById('kpiTimeline').textContent = totalRemaining <= 0
+        ? 'DEBT FREE!'
+        : `~${sim.months} Month${sim.months === 1 ? '' : 's'}`;
+      document.getElementById('kpiTimelineSub').textContent = totalRemaining <= 0
+        ? 'All balances cleared!'
+        : `Using ${formatRM(deployableCash)} now + ${formatRM(m1)}/mo`;
+
+      // Render Strategy Action Steps
+      renderStrategySteps(unpaidItems, deployableCash, monthlySurplus, strategyMode);
+
+      // Render Charts
+      renderCharts(unpaidItems, sim);
+
+      // Render Debt Table
+      renderDebtTable();
+    }
+
+    function renderStrategySteps(unpaidItems, deployableCash, monthlySurplus, strategyMode) {
+      const container = document.getElementById('strategyActionSteps');
+      if (unpaidItems.length === 0) {
+        container.innerHTML = `
+          <div class="p-4 rounded-xl bg-emerald-950/40 border border-emerald-400/40 text-emerald-200">
+            <strong>Congratulations!</strong> All debt items are marked as Paid. You are 100% debt-free!
+          </div>`;
+        recommendedTodayIds = [];
+        return;
+      }
+
+      const prioritized = getPrioritizedUnpaidItems(unpaidItems, strategyMode);
+      let cashLeft = deployableCash;
+      const buyNowItems = [];
+
+      for (const item of prioritized) {
+        if (cashLeft >= item.amount - 0.001) {
+          buyNowItems.push(item);
+          cashLeft = Math.max(0, cashLeft - item.amount);
+        }
+      }
+
+      recommendedTodayIds = buyNowItems.map(i => i.id);
+      const buyNowTotal = buyNowItems.reduce((s, i) => s + i.amount, 0);
+      const remainingNextTargets = prioritized.filter(i => !recommendedTodayIds.includes(i.id)).slice(0, 4);
+
+      const buyNowChips = buyNowItems.length > 0
+        ? buyNowItems.map(i => `<span class="inline-block px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 font-mono text-xs mr-1.5 mb-1">${i.name} (${formatRM(i.amount)})</span>`).join('')
+        : '<span class="text-slate-400 text-xs">Increase deployable cash above your smallest bill to wipe out an item immediately.</span>';
+
+      const nextTargetsList = remainingNextTargets.length > 0
+        ? remainingNextTargets.map(i => `${i.name} (${formatRM(i.amount)})`).join(' → ')
+        : 'All remaining balances covered!';
+
+      container.innerHTML = `
+        <div class="p-3.5 rounded-xl bg-slate-950/80 border border-cyan-500/25">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">Step 1: Wipe Out ${buyNowItems.length} Items Today</span>
+            <span class="text-xs font-mono text-emerald-400 font-bold">Total: ${formatRM(buyNowTotal)}</span>
+          </div>
+          <p class="text-xs text-slate-300 mb-2">
+            Use your <strong class="text-white">${formatRM(deployableCash)}</strong> deployable cash right now to eliminate these balances (leaving <strong class="text-cyan-300">${formatRM(cashLeft)}</strong> leftover cash + your safe buffer):
+          </p>
+          <div class="flex flex-wrap">${buyNowChips}</div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-950/80 border border-cyan-500/25">
+          <div class="text-xs font-bold uppercase tracking-wider text-sky-300 mb-1">Step 2: Direct Monthly ${formatRM(monthlySurplus)} Surplus</div>
+          <p class="text-xs text-slate-300">
+            Attack your next priority targets one by one: <strong class="text-white">${nextTargetsList}</strong>.
+          </p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-950/80 border border-cyan-500/25">
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">Step 3: Snowball Freed Installments</div>
+          <p class="text-xs text-slate-300">
+            Never miss regular monthly installments. When <strong>TTPL</strong> ends in Month 4, roll its <strong>RM 114.00/mo</strong> into your surplus. When <strong>TL</strong> ends in Month 7, add another <strong>RM 55.14/mo</strong>!
+          </p>
+        </div>
+      `;
+    }
+
+    function applyImmediateDeployableWins() {
+      if (recommendedTodayIds.length === 0) {
+        showToast('No unpaid items fit within current deployable cash.');
+        return;
+      }
+      const count = recommendedTodayIds.length;
+      appState.items = appState.items.map(item =>
+        recommendedTodayIds.includes(item.id) ? { ...item, paid: true } : item
+      );
+      saveState();
+      renderAll();
+      showToast(`Marked ${count} recommended target item(s) as Paid!`);
+    }
+
+    // =========================================================================
+    // 5. STATISTICAL CHARTS (CHART.JS)
+    // =========================================================================
+    function renderCharts(unpaidItems, sim) {
+      Chart.defaults.color = '#94a3b8';
+      Chart.defaults.font.family = "'Inter', sans-serif";
+
+      // 1. Category Pie/Doughnut Chart
+      const categories = ['SPL', 'SL', 'TTPL', 'TL'];
+      const catTotals = categories.map(cat =>
+        unpaidItems.filter(i => i.category === cat).reduce((s, i) => s + i.amount, 0)
+      );
+      const otherTotal = unpaidItems.filter(i => !categories.includes(i.category)).reduce((s, i) => s + i.amount, 0);
+      const pieLabels = otherTotal > 0 ? [...categories, 'OTHER'] : categories;
+      const pieData = otherTotal > 0 ? [...catTotals, otherTotal] : catTotals;
+
+      const pieCtx = document.getElementById('categoryPieChart').getContext('2d');
+      if (pieChartInstance) pieChartInstance.destroy();
+      pieChartInstance = new Chart(pieCtx, {
+        type: 'doughnut',
+        data: {
+          labels: pieLabels,
+          datasets: [{
+            data: pieData,
+            backgroundColor: ['#00f0ff', '#0077ff', '#6366f1', '#10b981', '#f59e0b'],
+            borderColor: '#040c1e',
+            borderWidth: 3,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: '#cbd5e1', padding: 14, usePointStyle: true }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.parsed || 0;
+                  const sum = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                  const pct = sum > 0 ? ((val / sum) * 100).toFixed(1) : 0;
+                  return ` ${ctx.label}: ${formatRM(val)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // 2. SPL Scheduled Due Dates Bar Chart
+      const monthsList = ['1 Jan', '1 Feb', '1 Mar', '1 Apr', '1 May', '1 Jun', '1 Jul'];
+      const monthValues = monthsList.map(m =>
+        unpaidItems.filter(i => i.category === 'SPL' && i.due === m).reduce((s, i) => s + i.amount, 0)
+      );
+      const unscheduledSPL = unpaidItems
+        .filter(i => i.category === 'SPL' && !monthsList.includes(i.due))
+        .reduce((s, i) => s + i.amount, 0);
+
+      const barLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Unsched SPL'];
+      const barValues = [...monthValues, unscheduledSPL];
+
+      const barCtx = document.getElementById('scheduleBarChart').getContext('2d');
+      if (barChartInstance) barChartInstance.destroy();
+      barChartInstance = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: barLabels,
+          datasets: [{
+            label: 'Remaining RM',
+            data: barValues,
+            backgroundColor: barLabels.map((_, idx) =>
+              idx === barLabels.length - 1 ? 'rgba(99, 102, 241, 0.75)' : 'rgba(0, 212, 255, 0.78)'
+            ),
+            borderColor: '#00f0ff',
+            borderWidth: 1,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` ${formatRM(ctx.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+            y: {
+              grid: { color: 'rgba(0, 240, 255, 0.08)' },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 11 },
+                callback: (val) => 'RM ' + val
+              }
+            }
+          }
+        }
+      });
+
+      // 3. Projected Payoff Line Chart
+      const lineCtx = document.getElementById('payoffLineChart').getContext('2d');
+      if (lineChartInstance) lineChartInstance.destroy();
+      lineChartInstance = new Chart(lineCtx, {
+        type: 'line',
+        data: {
+          labels: sim.curveLabels,
+          datasets: [{
+            label: 'Projected Debt (RM)',
+            data: sim.curveValues,
+            borderColor: '#00f0ff',
+            backgroundColor: 'rgba(0, 240, 255, 0.14)',
+            fill: true,
+            tension: 0.32,
+            pointRadius: 3,
+            pointBackgroundColor: '#00f0ff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` Balance: ${formatRM(ctx.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(0, 240, 255, 0.08)' },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 11 },
+                callback: (val) => 'RM ' + val
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. INTERACTIVE TABLE RENDERING & CRUD ACTIONS
+    // =========================================================================
+    function renderDebtTable() {
+      const tbody = document.getElementById('debtTableBody');
+      let filtered = [...appState.items];
+
+      // Filter by tab
+      if (currentFilter === 'UNPAID') {
+        filtered = filtered.filter(i => !i.paid);
+      } else if (currentFilter === 'PAID') {
+        filtered = filtered.filter(i => i.paid);
+      } else if (currentFilter !== 'ALL') {
+        filtered = filtered.filter(i => i.category === currentFilter);
+      }
+
+      // Search query
+      if (currentSearch.trim() !== '') {
+        const q = currentSearch.toLowerCase();
+        filtered = filtered.filter(i =>
+          i.name.toLowerCase().includes(q) ||
+          i.category.toLowerCase().includes(q) ||
+          i.due.toLowerCase().includes(q)
+        );
+      }
+
+      // Sorting
+      if (currentSort === 'amountAsc') {
+        filtered.sort((a, b) => a.amount - b.amount);
+      } else if (currentSort === 'amountDesc') {
+        filtered.sort((a, b) => b.amount - a.amount);
+      } else if (currentSort === 'dueDate') {
+        filtered.sort((a, b) => (a.dueOrder || 50) - (b.dueOrder || 50));
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 text-center text-slate-400 text-sm">
+              No debt items match your current filter.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      const badgeColors = {
+        SPL: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/35',
+        SL: 'bg-blue-500/15 text-blue-300 border-blue-400/35',
+        TTPL: 'bg-indigo-500/15 text-indigo-300 border-indigo-400/35',
+        TL: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35',
+        OTHER: 'bg-amber-500/15 text-amber-300 border-amber-400/35'
+      };
+
+      tbody.innerHTML = filtered.map(item => {
+        const isRecommended = !item.paid && recommendedTodayIds.includes(item.id);
+        const rowClass = item.paid
+          ? 'bg-emerald-950/15 text-slate-500'
+          : isRecommended
+            ? 'bg-cyan-950/25 hover:bg-cyan-900/30'
+            : 'hover:bg-slate-900/60';
+
+        const badgeStyle = badgeColors[item.category] || badgeColors.OTHER;
+
+        return `
+          <tr class="${rowClass} transition-colors">
+            <td class="py-3 px-4 text-center">
+              <input type="checkbox" class="neon-checkbox" ${item.paid ? 'checked' : ''}
+                onchange="togglePaid('${item.id}')" aria-label="Mark ${item.name} as paid" />
+            </td>
+            <td class="py-3 px-4 font-medium ${item.paid ? 'line-through text-slate-500' : 'text-white'}">
+              <div class="flex flex-wrap items-center gap-2">
+                <span>${item.name}</span>
+                ${isRecommended ? '<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-cyan-400 text-slate-950">Pay Today</span>' : ''}
+              </div>
+            </td>
+            <td class="py-3 px-4">
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${badgeStyle}">${item.category}</span>
+            </td>
+            <td class="py-3 px-4 text-xs sm:text-sm ${item.paid ? 'text-slate-600' : 'text-slate-300'}">
+              ${item.due}
+            </td>
+            <td class="py-3 px-4 text-right font-mono font-bold ${item.paid ? 'line-through text-slate-500' : 'text-cyan-300'}">
+              ${formatRM(item.amount)}
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <button onclick="openEditModal('${item.id}')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-cyan-900/60 text-cyan-300 mr-1 transition">Edit</button>
+              <button onclick="deleteDebtItem('${item.id}')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-rose-300 transition">Del</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function togglePaid(id) {
+      appState.items = appState.items.map(item =>
+        item.id === id ? { ...item, paid: !item.paid } : item
+      );
+      saveState();
+      renderAll();
+    }
+
+    function deleteDebtItem(id) {
+      const target = appState.items.find(i => i.id === id);
+      if (!target) return;
+      customConfirm('Delete Debt Item', `Remove "${target.name}" (${formatRM(target.amount)}) from your tracker?`, () => {
+        appState.items = appState.items.filter(i => i.id !== id);
+        saveState();
+        renderAll();
+        showToast('Debt item deleted.');
+      });
+    }
+
+    // Add / Edit Modal Functions
+    function openAddModal() {
+      document.getElementById('debtModalTitle').textContent = 'Add New Debt Item';
+      document.getElementById('editItemId').value = '';
+      document.getElementById('debtForm').reset();
+      const modal = document.getElementById('debtModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openEditModal(id) {
+      const item = appState.items.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('debtModalTitle').textContent = 'Edit Debt Item';
+      document.getElementById('editItemId').value = item.id;
+      document.getElementById('itemName').value = item.name;
+      document.getElementById('itemCategory').value = item.category;
+      document.getElementById('itemAmount').value = item.amount;
+      document.getElementById('itemDue').value = item.due;
+      document.getElementById('itemMonthly').value = item.monthly || '';
+
+      const modal = document.getElementById('debtModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDebtModal() {
+      const modal = document.getElementById('debtModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('debtForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editItemId').value;
+      const name = document.getElementById('itemName').value.trim();
+      const category = document.getElementById('itemCategory').value;
+      const amount = parseFloat(document.getElementById('itemAmount').value) || 0;
+      const due = document.getElementById('itemDue').value.trim() || 'Unscheduled';
+      const monthly = parseFloat(document.getElementById('itemMonthly').value) || 0;
+
+      if (!name || amount <= 0) {
+        showToast('Please enter a valid name and RM amount.', 'error');
+        return;
+      }
+
+      if (editId) {
+        appState.items = appState.items.map(item =>
+          item.id === editId ? { ...item, name, category, amount, due, monthly } : item
+        );
+        showToast('Debt item updated.');
+      } else {
+        appState.items.unshift({
+          id: 'custom-' + Date.now(),
+          name,
+          category,
+          due,
+          dueOrder: due.toLowerCase() === 'unscheduled' ? 50 : 10,
+          amount,
+          monthly,
+          paid: false
+        });
+        showToast('New debt item added!');
+      }
+
+      saveState();
+      closeDebtModal();
+      renderAll();
+    });
+
+    // =========================================================================
+    // 7. JSON EXPORT / IMPORT / RESET
+    // =========================================================================
+    function exportDataJSON() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `debt-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('JSON backup exported!');
+    }
+
+    function importDataJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.items) || !parsed.settings) {
+            throw new Error('Invalid backup format');
+          }
+          appState = parsed;
+          syncSettingsInputs();
+          saveState();
+          renderAll();
+          showToast('Backup restored successfully!');
+        } catch (err) {
+          showToast('Invalid JSON backup file.', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function promptResetDefault() {
+      customConfirm(
+        'Reset to Default Pre-Loaded Data',
+        'This will restore all original SPL, SL, TTPL, and TL figures and reset Paid checkboxes. Continue?',
+        () => {
+          appState = structuredClone(DEFAULT_STATE);
+          syncSettingsInputs();
+          saveState();
+          renderAll();
+          showToast('Reset to original debt dataset.');
+        }
+      );
+    }
+
+    function syncSettingsInputs() {
+      document.getElementById('inputBankCash').value = appState.settings.bankCash;
+      document.getElementById('inputBufferCash').value = appState.settings.bufferCash;
+      document.getElementById('inputMonthlySurplus').value = appState.settings.monthlySurplus;
+      document.getElementById('strategyMode').value = appState.settings.strategyMode;
+    }
+
+    // =========================================================================
+    // 8. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    document.getElementById('inputBankCash').addEventListener('input', (e) => {
+      appState.settings.bankCash = Math.max(0, parseFloat(e.target.value) || 0);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('inputBufferCash').addEventListener('input', (e) => {
+      appState.settings.bufferCash = Math.max(0, parseFloat(e.target.value) || 0);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('inputMonthlySurplus').addEventListener('input', (e) => {
+      appState.settings.monthlySurplus = Math.max(0, parseFloat(e.target.value) || 0);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('strategyMode').addEventListener('change', (e) => {
+      appState.settings.strategyMode = e.target.value;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      currentSearch = e.target.value;
+      renderDebtTable();
+    });
+
+    document.getElementById('sortSelect').addEventListener('change', (e) => {
+      currentSort = e.target.value;
+      renderDebtTable();
+    });
+
+    document.querySelectorAll('.filter-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-tab').forEach(b => {
+          b.classList.remove('bg-cyan-500', 'text-slate-950');
+          b.classList.add('bg-slate-900/90', 'text-slate-300');
+        });
+        btn.classList.remove('bg-slate-900/90', 'text-slate-300');
+        btn.classList.add('bg-cyan-500', 'text-slate-950');
+        currentFilter = btn.dataset.filter;
+        renderDebtTable();
+      });
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncSettingsInputs();
+      updateMalaysiaClock();
+      setInterval(updateMalaysiaClock, 1000);
+      renderAll();
+    });
+  </script>
+</body>
+</html>
